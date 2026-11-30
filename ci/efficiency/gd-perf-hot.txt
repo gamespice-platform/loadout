@@ -1,0 +1,32 @@
+# Runtime scripts checked by gs-ci scripts/check-gd-perf.py (tools/gd_perf_lint.py).
+# One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv (shrink only).
+addons/gs_loadout/core/gs_item.gd
+addons/gs_loadout/core/gs_item_catalogue.gd
+addons/gs_loadout/core/gs_loadout.gd
+addons/gs_loadout/core/gs_loadout_entitlements.gd
+addons/gs_loadout/core/gs_loadout_key.gd
+addons/gs_loadout/core/gs_loadout_names.gd
+addons/gs_loadout/core/gs_loadout_random.gd
+addons/gs_loadout/core/gs_loadout_rules.gd
+addons/gs_loadout/core/gs_loadout_schema.gd
+addons/gs_loadout/core/gs_loadout_slot.gd
+addons/gs_loadout/core/gs_loadout_validator.gd
+addons/gs_loadout/gs_loadout_api.gd
+addons/gs_loadout/gs_loadout_config.gd
+addons/gs_loadout/gs_loadout_manager.gd
+addons/gs_loadout/gs_loadout_plugin.gd
+addons/gs_loadout/integrations/gs_loadout_command.gd
+addons/gs_loadout/integrations/gs_loadout_instant_swap.gd
+addons/gs_loadout/net/gs_loadout_site_keys.gd
+addons/gs_loadout/net/gs_loadout_site_settings.gd
+addons/gs_loadout/net/gs_loadout_site_source.gd
+addons/gs_loadout/store/gs_loadout_store.gd
+addons/gs_loadout/store/gs_loadout_store_local.gd
+addons/gs_loadout/store/gs_loadout_store_memory.gd
+addons/gs_loadout/store/gs_loadout_store_profile.gd
+addons/gs_loadout/store/gs_loadout_store_tiered.gd
+addons/gs_loadout/world/gs_pickup.gd
+addons/gs_loadout/world/gs_pickup_field.gd
+
+# Run once or per event (specs, validation, parsing, serialization), not per frame:
+cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*)$
