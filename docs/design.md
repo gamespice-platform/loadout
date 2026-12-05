@@ -85,6 +85,8 @@ Reach is a distance test, not an `Area3D` overlap, and it is a horizontal distan
 
 `GSPickupField` ticks all of them, from one caller, with one tick number, in one order. Sixty pickups each running their own `_physics_process` is sixty independent timelines a replay cannot reproduce.
 
+The authority sweeps once per player per tick, so the sweep reads each pickup's position, radius and height once per tick into a table. With `sweep_grid` on (the default) it also buckets the table into horizontal cells that are at least as wide as the widest radius. A taker then tests only the pickups in its 3x3 block of cells, in ascending declaration order, which gives the same takes in the same order as walking every pickup. Turning `sweep_grid` off gives the full walk, which is the reference path that the parity check in `examples/` compares against.
+
 ## `GSLoadoutKey` is a copy, deliberately
 
 It duplicates GameSpice User Avatar's `GSAvatarKey.is_usable`. Do not deduplicate it. Only GameSpice Core is a hard dependency in this family, and a game that wants loadouts without avatars must not have to install one to get the other: the same reason GameSpice User Avatar carries its own rather than reusing GameSpice User's.

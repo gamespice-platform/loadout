@@ -73,6 +73,7 @@ func _test_pickups() -> void:
 
 	_check_pickups_client(field, health, ammo)
 	_check_freed_pickup(field)
+	_check_sweep_grid_parity()
 
 	field.queue_free()
 	remove_child(field)
@@ -129,6 +130,70 @@ func _check_freed_pickup(field: GSPickupField) -> void:
 	_check(counted == live, "describe() counts only live pickups")
 	_check(lines.size() == live + 1, "describe_lines() lists only live pickups")
 	_check(catcher.errors.is_empty(), "and none of that raised an engine error", str(catcher.errors))
+
+
+
+## The grid sweep (sweep_grid, the default) against the full walk: same takes, same order, every probe.
+func _check_sweep_grid_parity() -> void:
+	var fields: Array[GSPickupField] = []
+	for grid: bool in [true, false]:
+		var f := GSPickupField.new()
+		f.sweep_grid = grid
+		add_child(f)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1205
+		for i in range(80):
+			var p := GSPickup.new()
+			p.item_id = StringName("p%d" % i)
+			p.respawn_sec = 0.5
+			p.allow_wasteful_pickup = true
+			# Mixed reaches (the cell is the widest), negative coordinates, clusters on one spot.
+			p.radius = [0.1, 1.2, 3.0, 9.5][i % 4]
+			p.height = [0.5, 2.0][i % 2]
+			p.position = Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-40.0, 40.0))
+			if i % 10 == 0:
+				p.position = Vector3(5.0, 0.0, -5.0)
+			f.add_child(p)
+		f.refresh()
+		fields.append(f)
+
+	var logs: Array[PackedStringArray] = []
+	for f in fields:
+		var trace := PackedStringArray()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		for t in range(1, 400):
+			f.tick(t)
+			# Several takers a tick, as a server sweeps once per player.
+			for taker in range(4):
+				var at := Vector3(rng.randf_range(-45.0, 45.0), rng.randf_range(-2.0, 2.0), rng.randf_range(-45.0, 45.0))
+				if taker == 0:
+					at = Vector3(5.0 + rng.randf_range(-10.0, 10.0), 0.0, -5.0)
+				for got in f.sweep(taker, at, t):
+					trace.append("%d:%d:%s" % [t, taker, got.item_id])
+		logs.append(trace)
+
+	_check(logs[0].size() > 200, "the parity run takes plenty", str(logs[0].size()))
+	_check(logs[0] == logs[1], "the grid sweep takes exactly what the full walk takes, in the same order")
+
+	# Moving a pickup is seen by the grid on the next tick, and a refresh within a tick rebuilds it.
+	var f0 := fields[0]
+	f0.reset(1000)
+	var mover := f0.pickups()[1]
+	mover.position = Vector3(300.0, 0.0, 300.0)
+	_check(f0.sweep(9, Vector3(300.0, 0.0, 300.0), 1001).size() == 1, "the grid follows a pickup that moved, a tick later")
+	f0.reset(1100)
+	var late := GSPickup.new()
+	late.item_id = &"late"
+	late.position = Vector3(-300.0, 0.0, -300.0)
+	f0.sweep(9, Vector3.ZERO, 1101)
+	f0.add_child(late)
+	f0.refresh()
+	_check(f0.sweep(9, Vector3(-300.0, 0.0, -300.0), 1101).size() == 1, "and one added by a refresh within the tick")
+
+	for f in fields:
+		remove_child(f)
+		f.free()
 
 
 # A server owner's rules

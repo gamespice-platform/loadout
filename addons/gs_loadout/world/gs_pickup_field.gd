@@ -36,6 +36,11 @@ signal collected(pickup: GSPickup, taker: int, tick: int)
 ## has.
 @export var is_authority: bool = true
 
+## Whether the authority's sweep looks only at pickups near the taker (a per-tick grid of the reach table)
+## rather than at every pickup. Same answer and order either way; off is the reference path a parity check
+## compares against. One sweep per player per tick over every pickup was the field's whole cost.
+@export var sweep_grid: bool = true
+
 var _pickups: Array[GSPickup] = []
 
 ## `func(taker: int, pickup: GSPickup) -> bool`. Whether the taker has room.
@@ -57,6 +62,12 @@ var _table_tick: int = -1
 var _table_pos: PackedVector3Array = PackedVector3Array()
 var _table_radius: PackedFloat64Array = PackedFloat64Array()
 var _table_height: PackedFloat64Array = PackedFloat64Array()
+
+## The reach table bucketed by horizontal cell ([member _grid_cell] wide, at least the widest radius, so a
+## taker's reach never leaves its 3x3 block of cells). Each cell lists table indices in ascending order.
+var _grid: Dictionary[Vector2i, PackedInt32Array] = {}
+var _grid_cell: float = 1.0
+var _grid_tick: int = -1
 
 
 func _ready() -> void:
@@ -135,7 +146,24 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 	else:
 		_prune()
 
-	for i in range(_pickups.size()):
+	# The authority's grid names the pickups near the taker; otherwise every pickup is a candidate.
+	var grid := use_table and sweep_grid
+	var near := PackedInt32Array()
+	if grid:
+		if _grid_tick != _table_tick:
+			_build_grid()
+		var cx := floori(position.x / _grid_cell)
+		var cz := floori(position.z / _grid_cell)
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var cell: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
+				if cell != null:
+					near.append_array(cell)
+		# Declaration order, as the full walk gives: each cell is ascending, the 3x3 block is not.
+		near.sort()
+
+	for k in range(near.size() if grid else _pickups.size()):
+		var i := near[k] if grid else k
 		var pickup := _pickups[i]
 		if not pickup.available:
 			continue
@@ -186,6 +214,23 @@ func _build_table(current_tick: int) -> void:
 		_table_radius[i] = pickup.radius
 		_table_height[i] = pickup.height
 	_table_tick = current_tick
+	_grid_tick = -1
+
+
+func _build_grid() -> void:
+	_grid.clear()
+	var widest := 1.0
+	for r in _table_radius:
+		widest = maxf(widest, r)
+	# A hair wider than the widest reach, so rounding in the divisions cannot put an in-reach pickup two cells away.
+	_grid_cell = widest * 1.001 + 0.001
+	_grid_tick = _table_tick
+	for i in range(_table_pos.size()):
+		var key := Vector2i(floori(_table_pos[i].x / _grid_cell), floori(_table_pos[i].z / _grid_cell))
+		# Packed arrays are copy-on-write values: append to the local and store it back.
+		var cell: PackedInt32Array = _grid.get(key, PackedInt32Array())
+		cell.append(i)
+		_grid[key] = cell
 
 
 func _tags_allow(taker: int, pickup: GSPickup) -> bool:
