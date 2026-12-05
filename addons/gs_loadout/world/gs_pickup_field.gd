@@ -124,11 +124,16 @@ func tick(current_tick: int) -> int:
 ## machines — sorting by distance would be nicer and is not worth a per-call sort on
 ## something that runs once per player per tick.
 func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
-	_prune()
 	var out: Array[GSPickup] = []
 	var use_table := is_authority
-	if use_table and _table_tick != current_tick:
-		_build_table(current_tick)
+	if use_table:
+		# Pruned once per tick, with the table: a pickup is only queue_free'd (deferred), so none goes invalid
+		# between two sweeps of one tick, and the is_instance_valid walk was the per-player cost of this call.
+		if _table_tick != current_tick:
+			_prune()
+			_build_table(current_tick)
+	else:
+		_prune()
 
 	for i in range(_pickups.size()):
 		var pickup := _pickups[i]
