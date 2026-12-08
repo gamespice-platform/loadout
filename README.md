@@ -4,9 +4,31 @@ What a player takes into a match, as a small document a dedicated server can val
 
 gs-loadout is a [GameSpice](https://gamespice.net) addon. It is MIT licensed, built with Claude Code, and has a headless suite in `examples/loadout_demo.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and some of them keep their players' kits in it.
 
-## Install
+## Install / Getting started
 
 Copy `addons/gs_loadout/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable both in **Project > Project Settings > Plugins**. gs-core and gs-save are the dependencies.
+
+```bash
+git clone https://github.com/gamespice-platform/loadout
+cp -r loadout/addons/gs_loadout your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Class | What it does |
+| --- | --- |
+| `GSItem` | One thing a player can be given, carry or wear into a match. |
+| `GSItemCatalogue` | Every item a game knows about, by id. |
+| `GSLoadout` | What a player is taking into a match, as a bounded document. |
+| `GSLoadoutCommand` | The server half of a loadout menu: the `loadout` command a client's B key sends, the `loadout_menu` notice it answers with, and the three `mp_loadout_*` cvars a server owner sets. |
+| `GSLoadoutConfig` | Everything configurable about loadouts. |
+| `GSLoadoutEntitlements` | What one player is allowed to take. |
+| `GSLoadoutInstantSwap` | The rule for handing a menu choice over at once instead of at the next spawn: shortly after spawning, with no enemy near, not having fired lately, and not more often than a cooldown. |
+| `GSLoadoutKey` | What a loadout may be keyed by, and how that string is checked. |
+| `GSLoadoutManager` | Loads, validates and saves what players take into a match. |
+| `GSLoadoutNames` | What a player may call a saved loadout: shown to them, never interpreted. |
+| `GSLoadoutRandom` | The "Random" entry of a loadout menu: a fresh set of items every time it is used, under the server owner's settings. |
+| `GSLoadoutRules` | What a server owner lets players carry: whether they choose at all, which items each slot may hold, and the slots the server fills itself. |
 
 ## Use
 
@@ -73,6 +95,10 @@ These games ship a copy of it:
 - [Prop Hunt](https://zeesgames.com/prop-hunt)
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): GameSpice Loadout design.
 
 ## Status
 
