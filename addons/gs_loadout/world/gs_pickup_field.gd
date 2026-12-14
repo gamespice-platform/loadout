@@ -41,6 +41,16 @@ signal collected(pickup: GSPickup, taker: int, tick: int)
 ## compares against. One sweep per player per tick over every pickup was the field's whole cost.
 @export var sweep_grid: bool = true
 
+## Whether the authority's reach test (which pickups stand within a taker's reach) is answered by GameSpice Sim's
+## [code]GSSimPickupReach[/code] when that library is loaded. Same answer and order as the script grid; off, or no
+## library, keeps the script. Wired to cvar [code]sv_pickup_native[/code] by the game, default on.
+@export var sweep_native: bool = true
+
+const _REACH_CLASS := &"GSSimPickupReach"
+static var _reach_present: int = -1
+var _reach_native: Object = null
+var _reach_tick: int = -1
+
 var _pickups: Array[GSPickup] = []
 
 ## `func(taker: int, pickup: GSPickup) -> bool`. Whether the taker has room.
@@ -147,9 +157,15 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 		_prune()
 
 	# The authority's grid names the pickups near the taker; otherwise every pickup is a candidate.
-	var grid := use_table and sweep_grid
+	var native := use_table and sweep_native and _reach_twin() != null
+	var grid := use_table and (sweep_grid or native)
 	var near := PackedInt32Array()
-	if grid:
+	if native:
+		if _reach_tick != _table_tick:
+			_reach_tick = _table_tick
+			_reach_native.call(&"set_table", _table_pos, _table_radius, _table_height)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+		near = _reach_native.call(&"within", position)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+	elif grid:
 		if _grid_tick != _table_tick:
 			_build_grid()
 		var cx := floori(position.x / _grid_cell)
@@ -203,6 +219,16 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 	return out
 
 
+func _reach_twin() -> Object:
+	if _reach_native != null:
+		return _reach_native
+	if _reach_present < 0:
+		_reach_present = 1 if ClassDB.class_exists(_REACH_CLASS) else 0
+	if _reach_present == 1:
+		_reach_native = ClassDB.instantiate(_REACH_CLASS)
+	return _reach_native
+
+
 func _build_table(current_tick: int) -> void:
 	var n := _pickups.size()
 	_table_pos.resize(n)
@@ -214,6 +240,7 @@ func _build_table(current_tick: int) -> void:
 		_table_radius[i] = pickup.radius
 		_table_height[i] = pickup.height
 	_table_tick = current_tick
+	_reach_tick = -1
 	_grid_tick = -1
 
 

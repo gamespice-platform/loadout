@@ -136,9 +136,11 @@ func _check_freed_pickup(field: GSPickupField) -> void:
 ## The grid sweep (sweep_grid, the default) against the full walk: same takes, same order, every probe.
 func _check_sweep_grid_parity() -> void:
 	var fields: Array[GSPickupField] = []
-	for grid: bool in [true, false]:
+	# Three fields: the script grid, the full walk, and the native reach (the same as the grid without the library).
+	for mode: int in [0, 1, 2]:
 		var f := GSPickupField.new()
-		f.sweep_grid = grid
+		f.sweep_grid = mode != 1
+		f.sweep_native = mode == 2
 		add_child(f)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1205
@@ -175,6 +177,7 @@ func _check_sweep_grid_parity() -> void:
 
 	_check(logs[0].size() > 200, "the parity run takes plenty", str(logs[0].size()))
 	_check(logs[0] == logs[1], "the grid sweep takes exactly what the full walk takes, in the same order")
+	_check(logs[0] == logs[2], "the native reach takes exactly what the script grid takes, in the same order", "native=%s" % ClassDB.class_exists(&"GSSimPickupReach"))
 
 	# Moving a pickup is seen by the grid on the next tick, and a refresh within a tick rebuilds it.
 	var f0 := fields[0]
