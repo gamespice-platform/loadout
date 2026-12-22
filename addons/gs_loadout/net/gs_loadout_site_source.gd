@@ -17,14 +17,12 @@ const CLOUD_SIGNATURE := "res://addons/gs_cloud/verify/gs_cloud_signature.gd"
 ## The newest token version read; 2 signs each item's unlock ids, 1 signs only the item keys.
 const TOKEN_VERSION := 2
 const OLDEST_TOKEN_VERSION := 1
-## STORE_WRITE: buys an item with the member's app points and answers like [constant PATH].
-const PURCHASE_PATH := "store/purchase"
 ## Any credential: which target (`server:<id>`) this credential is for, the token's `aud`.
 const ME_PATH := "me"
 ## The size of a raw Ed25519 public key, which is what TMC's `publicKey` holds.
 const ED25519_KEY_BYTES := 32
 
-## Any object with `get_integration(String, Dictionary) -> GSResult` ([method purchase] also needs `post_integration`).
+## Any object with `get_integration(String, Dictionary) -> GSResult`.
 var client: Object = null
 
 ## Seconds a player's answer is trusted before the next read is started; 0 keeps it until the token's `exp`.
@@ -210,8 +208,8 @@ func refresh(player_key: String) -> GSResult:
 	return await ingest(player_key, res.value)
 
 
-## Applies a site store answer that carries a token (an entitlements read or a [method purchase]) at
-## once, so a purchase counts without waiting for [member ttl_secs]. Same checks and value as
+## Applies a site store answer that carries a token (an entitlements read made elsewhere) at
+## once, so it counts without waiting for [member ttl_secs]. Same checks and value as
 ## [method refresh]. Await it: following the key list may read the list first.
 func ingest(player_key: String, answer: Variant) -> GSResult:
 	if public_key == "" and not _configured:
@@ -442,23 +440,10 @@ func key_mode() -> String:
 	return "pinned" if public_key.strip_edges() != "" else "follow"
 
 
-## Buys [param item_id] for the player with their app points (TMC's STORE_WRITE scope) and applies the
-## answer's token at once. The value is TMC's answer (`status`, `purchase`, `points`, `items`). An empty
-## [param idem_key] makes one, so a retry of the same press must pass the same key.
-func purchase(player_key: String, item_id: String, idem_key: String = "") -> GSResult:
-	if client == null or not client.has_method("post_integration"):
-		return GSResult.fail(GSError.CODE_STATE, "No backbone client with post_integration.")
-	if player_key == "" or item_id == "":
-		return GSResult.fail(GSError.CODE_INVALID, "A purchase needs a player and an item.")
-	var body := _query(player_key)
-	body["itemId"] = item_id
-	body["idemKey"] = idem_key if idem_key != "" else "%s:%s:%d:%d" % [player_key, item_id, Time.get_unix_time_from_system(), randi()]
-	var res: GSResult = await client.call("post_integration", PURCHASE_PATH, body)
-	if not res.ok:
-		GSLog.warn(CHANNEL, "store purchase failed", {"player": player_key, "item": item_id, "error": str(res.error)})
-		return res
-	var applied: GSResult = await ingest(player_key, res.value)
-	return GSResult.success(res.value) if applied.ok else applied
+## Always refused: a game server cannot spend a player's points. The player's own client buys (GameSpice Game's
+## GSGameStorePanel, or the site); call [method mark_stale] afterwards so the next lookup reads the new item.
+func purchase(_player_key: String, _item_id: String, _idem_key: String = "") -> GSResult:
+	return GSResult.fail(GSError.CODE_UNSUPPORTED, "A game server cannot buy; the player buys in their own client.")
 
 
 ## Waits for a read when the player's answer is stale (or [param force]); a fresh one is returned as is.

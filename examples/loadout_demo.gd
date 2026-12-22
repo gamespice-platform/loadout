@@ -295,17 +295,14 @@ class FakeSite:
 		query = p_query
 		return GSResult.success(body)
 
-	var post_body: Dictionary = {}
-	## Null answers [member body]; set a failure to stand for TMC refusing the purchase.
-	var post_result: GSResult = null
+	var posts: int = 0
 
-	func post_integration(path: String, p_body: Dictionary) -> GSResult:
-		last_path = path
-		post_body = p_body
-		return post_result if post_result != null else GSResult.success(body)
+	func post_integration(_path: String, _body: Dictionary) -> GSResult:
+		posts += 1
+		return GSResult.success(body)
 
 
-## v2 tokens sign the unlock ids; a purchase answer's token counts at once; a stale answer is read again.
+## v2 tokens sign the unlock ids; a server never buys; what the player bought counts at the next read.
 func _test_site_v2_purchase() -> void:
 	_section("site v2 tokens and purchases")
 	var site := FakeSite.new()
@@ -316,21 +313,12 @@ func _test_site_v2_purchase() -> void:
 	site.body = _site_body("p1", [["app", "pack.heavy", null]], {}, 300, "game-test", 3)
 	res = await src.refresh("p1")
 	_check(not res.ok and res.code() == GSError.CODE_VERSION, "a token version newer than this addon reads is refused", str(res))
-	_check(not (await GSLoadoutSiteSource.new().purchase("p1", "item-7")).ok, "a purchase without post_integration fails")
+	res = src.purchase("p1", "item-7", "k1")
+	_check(not res.ok and res.code() == GSError.CODE_UNSUPPORTED and site.posts == 0, "a server's purchase is refused and nothing is posted", str(res))
 	site.body = _site_body("p1", [["app", "skin.gold", null], ["app", "skin.new", null]], {}, 300, "game-test", 2)
-	site.body["status"] = "purchased"
 	var calls := site.calls
-	res = await src.purchase("p1", "item-7", "k1")
-	_check(res.ok and (res.value as Dictionary).get("status") == "purchased" and src.ids_of("p1").has("skin.new"), "a purchase answer's token is applied at once", str(res))
-	_check(site.calls == calls and site.last_path == GSLoadoutSiteSource.PURCHASE_PATH
-		and site.post_body.get("player") == "p1" and site.post_body.get("itemId") == "item-7" and site.post_body.get("idemKey") == "k1",
-		"the purchase posts the player, item and idempotency key, with no extra read", str(site.post_body))
-	site.post_result = GSResult.fail(GSError.CODE_FORBIDDEN, "insufficient_points")
-	res = await src.purchase("p1", "item-8", "k2")
-	_check(not res.ok and src.ids_of("p1").has("skin.new"), "a refused purchase fails and keeps what the player owns", str(res))
-	site.post_result = null
-	await src.purchase("p1", "item-7")
-	_check(str(site.post_body.get("idemKey", "")) != "", "an empty idempotency key is made")
+	res = await src.ingest("p1", site.body)
+	_check(res.ok and src.ids_of("p1").has("skin.new") and site.calls == calls, "an answer read elsewhere is applied at once, with no extra read", str(res))
 	calls = site.calls
 	await src.ensure("p1")
 	_check(site.calls == calls, "ensure on a fresh answer starts no read")
