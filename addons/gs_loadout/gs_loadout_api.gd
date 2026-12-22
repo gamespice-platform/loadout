@@ -23,5 +23,6 @@ extends RefCounted
 # 5: GSPickupField.sweep_native (uses GSSimPickupReach from GameSpice Sim when present; same takes, same order).
 # 7: GSLoadoutSiteSource.purchase() always refuses (CODE_UNSUPPORTED) and PURCHASE_PATH is gone: the site has no
 #    purchase route for a server, the player's own client buys.
-const LEVEL := 7
+# 8: GSPickupField.tick_native (respawns due come from GSSimDeadlines when present; same respawns, same order).
+const LEVEL := 8
 const OLDEST := 1

@@ -71,12 +71,49 @@ signal respawned(tick: int)
 var available: bool = true
 
 ## Tick it becomes available again. -1 when it is available or never respawns.
-var respawn_tick: int = -1
+var respawn_tick: int = -1:
+	set(value):
+		respawn_tick = value
+		if _waits != null:
+			_push_wait()
 
 ## Who took it last, for a kill feed and for tests.
 var last_taker: int = 0
 
 var _tick_rate: int = 60
+
+## The [GSPickupField]'s native respawn waits (`GSSimDeadlines`) and this pickup's key there: every write of
+## [member respawn_tick] reaches them. Null while the field asks each pickup itself.
+var _waits: Object = null
+var _wait_key: int = -1
+
+## Pickups freed so far, by which a field knows whether one of its own can have gone.
+static var freed: int = 0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		freed += 1
+
+
+## Whether [param waits] is who holds this pickup's respawn wait.
+func waits_in(waits: Object) -> bool:
+	return _waits == waits
+
+
+## Hands the respawn wait to [param waits] under [param key]; null takes it back.
+func watch_wait(waits: Object, key: int) -> void:
+	_waits = waits
+	_wait_key = key
+	if _waits != null and respawn_tick >= 0:
+		_push_wait()
+
+
+func _push_wait() -> void:
+	if respawn_tick >= 0:
+		_waits.call(&"set_due", _wait_key, respawn_tick)  # perf-lint: allow dynamic_call optional gs-sim class, only when a respawn is written
+	else:
+		_waits.call(&"clear", _wait_key)  # perf-lint: allow dynamic_call optional gs-sim class, only when a respawn is written
 
 
 func _ready() -> void:

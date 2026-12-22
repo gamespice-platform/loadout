@@ -50,6 +50,20 @@ signal collected(pickup: GSPickup, taker: int, tick: int)
 ## pickup's transform, radius and height) is then kept across ticks instead of read again on each one.
 @export var static_pickups: bool = false
 
+## Whether [method tick] gets the respawns due from [code]GSSimDeadlines[/code] when GameSpice Sim is loaded, rather than
+## ask every pickup. Same respawns, same order; safe to change at any time.
+@export var tick_native: bool = true:
+	set(value):
+		if tick_native != value:
+			tick_native = value
+			_watch_waits()
+
+const _WAITS_CLASS := &"GSSimDeadlines"
+## Each pickup's respawn tick under its index in [member _pickups], pushed by the pickup; null: [method tick] walks.
+var _waits: Object = null
+## [member GSPickup.freed] at the last prune.
+var _freed_seen: int = -1
+
 const _REACH_CLASS := &"GSSimPickupReach"
 static var _reach_present: int = -1
 var _reach_native: Object = null
@@ -92,8 +106,12 @@ func _ready() -> void:
 
 ## Re-collects the pickups. Call after building a level at runtime.
 func refresh() -> void:
+	for i in range(_pickups.size()):
+		if is_instance_valid(_pickups[i]) and _pickups[i].waits_in(_waits):
+			_pickups[i].watch_wait(null, -1)
 	_pickups.clear()
 	_table_tick = -1
+	_freed_seen = GSPickup.freed
 
 	var root: Node = self
 
@@ -106,6 +124,7 @@ func refresh() -> void:
 
 	for pickup in _pickups:
 		pickup.set_tick_rate(tick_rate)
+	_watch_waits()
 
 	GSLog.debug(CHANNEL, "pickups collected", {"count": _pickups.size()})
 
@@ -135,6 +154,20 @@ func available_count() -> int:
 func tick(current_tick: int) -> int:
 	_prune()
 	var respawned := 0
+
+	if _waits != null:
+		var due: PackedInt64Array = _waits.call(&"due", current_tick)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+		if due.is_empty():
+			return 0
+		# Declaration order, as the walk below gives. Picked first: a handler of `respawned` may refresh the field.
+		due.sort()
+		var back: Array[GSPickup] = []  # perf-lint: allow alloc only on a tick something comes back
+		for i in due:
+			back.append(_pickups[i])
+		for pickup in back:
+			if is_instance_valid(pickup) and pickup.tick(current_tick):
+				respawned += 1
+		return respawned
 
 	for pickup in _pickups:
 		if pickup.tick(current_tick):
@@ -326,12 +359,32 @@ func describe() -> Dictionary:
 	}
 
 
-## Drops pickups freed since the last call: the level can free one between refreshes.
+## Hands every pickup's respawn wait to gs-sim, or takes them all back ([member tick_native]).
+func _watch_waits() -> void:
+	if not tick_native or Engine.is_editor_hint() or not ClassDB.class_exists(_WAITS_CLASS):
+		_waits = null
+	elif _waits == null:
+		_waits = ClassDB.instantiate(_WAITS_CLASS)
+	else:
+		_waits.call(&"reset")  # perf-lint: allow dynamic_call optional gs-sim class, when the pickups change
+	for i in range(_pickups.size()):
+		if is_instance_valid(_pickups[i]):
+			_pickups[i].watch_wait(_waits, i)
+
+
+## Drops pickups freed since the last call: the level can free one between refreshes. Nothing to look for until some
+## pickup has been freed.
 func _prune() -> void:
+	if _freed_seen == GSPickup.freed:
+		return
+	_freed_seen = GSPickup.freed
+	var held := _pickups.size()
 	for i in range(_pickups.size() - 1, -1, -1):
 		if not is_instance_valid(_pickups[i]):
 			_pickups.remove_at(i)
 			_table_tick = -1
+	if _pickups.size() != held:
+		_watch_waits()
 
 
 func describe_lines() -> PackedStringArray:
