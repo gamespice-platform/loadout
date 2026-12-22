@@ -19,6 +19,7 @@ extends RefCounted
 # 4: GSLoadoutSiteSource reads v2 tokens (signed unlock ids, TOKEN_VERSION 2, OLDEST_TOKEN_VERSION),
 #    purchase() (POST store/purchase, PURCHASE_PATH), ingest(), ensure(), mark_stale(); unsigned_grants
 #    and GSLoadoutConfig.site_unsigned_grants now default to false.
+# 6: GSPickupField.reachers (one reach answer for a tick's takers) and static_pickups (table kept between refreshes).
 # 5: GSPickupField.sweep_native (uses GSSimPickupReach from GameSpice Sim when present; same takes, same order).
-const LEVEL := 5
+const LEVEL := 6
 const OLDEST := 1

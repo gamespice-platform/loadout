@@ -46,6 +46,10 @@ signal collected(pickup: GSPickup, taker: int, tick: int)
 ## library, keeps the script. Wired to cvar [code]sv_pickup_native[/code] by the game, default on.
 @export var sweep_native: bool = true
 
+## Set by a game whose pickups never move or change reach between [method refresh] calls: the reach table (every
+## pickup's transform, radius and height) is then kept across ticks instead of read again on each one.
+@export var static_pickups: bool = false
+
 const _REACH_CLASS := &"GSSimPickupReach"
 static var _reach_present: int = -1
 var _reach_native: Object = null
@@ -150,9 +154,7 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 	if use_table:
 		# Pruned once per tick, with the table: a pickup is only queue_free'd (deferred), so none goes invalid
 		# between two sweeps of one tick, and the is_instance_valid walk was the per-player cost of this call.
-		if _table_tick != current_tick:
-			_prune()
-			_build_table(current_tick)
+		_table_for(current_tick)
 	else:
 		_prune()
 
@@ -161,9 +163,7 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 	var grid := use_table and (sweep_grid or native)
 	var near := PackedInt32Array()
 	if native:
-		if _reach_tick != _table_tick:
-			_reach_tick = _table_tick
-			_reach_native.call(&"set_table", _table_pos, _table_radius, _table_height)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+		_push_table()
 		near = _reach_native.call(&"within", position)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
 	elif grid:
 		if _grid_tick != _table_tick:
@@ -217,6 +217,36 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 		collected.emit(pickup, taker, current_tick)
 
 	return out
+
+
+## The indices into [param positions] (a tick's takers, in order) that [method sweep] could give anything: with
+## GameSpice Sim one call answers for all of them, and the caller sweeps only those. Without it (or on a client, or
+## [member sweep_native] off) every index, so the caller's loop is the same either way. A pickup removed by an
+## earlier taker's sweep only makes this a superset; add none between this and those sweeps.
+func reachers(positions: PackedVector3Array, current_tick: int) -> PackedInt32Array:
+	if is_authority and sweep_native and _reach_twin() != null and _reach_native.has_method(&"reachers"):  # perf-lint: allow dynamic_call one per tick, older gs-sim lacks it
+		_table_for(current_tick)
+		_push_table()
+		return _reach_native.call(&"reachers", positions)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+	var all := PackedInt32Array()
+	all.resize(positions.size())
+	for i in range(positions.size()):
+		all[i] = i
+	return all
+
+
+## The reach table for [param current_tick]: read again each tick, or with [member static_pickups] only once
+## [method refresh] or a prune has dropped it.
+func _table_for(current_tick: int) -> void:
+	if _table_tick < 0 or (not static_pickups and _table_tick != current_tick):
+		_prune()
+		_build_table(current_tick)
+
+
+func _push_table() -> void:
+	if _reach_tick != _table_tick:
+		_reach_tick = _table_tick
+		_reach_native.call(&"set_table", _table_pos, _table_radius, _table_height)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
 
 
 func _reach_twin() -> Object:

@@ -141,6 +141,7 @@ func _check_sweep_grid_parity() -> void:
 		var f := GSPickupField.new()
 		f.sweep_grid = mode != 1
 		f.sweep_native = mode == 2
+		f.static_pickups = mode == 2
 		add_child(f)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1205
@@ -160,18 +161,23 @@ func _check_sweep_grid_parity() -> void:
 		fields.append(f)
 
 	var logs: Array[PackedStringArray] = []
-	for f in fields:
+	for mode in range(fields.size()):
+		var f := fields[mode]
 		var trace := PackedStringArray()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
 		for t in range(1, 400):
 			f.tick(t)
 			# Several takers a tick, as a server sweeps once per player.
+			var spots := PackedVector3Array()
 			for taker in range(4):
 				var at := Vector3(rng.randf_range(-45.0, 45.0), rng.randf_range(-2.0, 2.0), rng.randf_range(-45.0, 45.0))
 				if taker == 0:
 					at = Vector3(5.0 + rng.randf_range(-10.0, 10.0), 0.0, -5.0)
-				for got in f.sweep(taker, at, t):
+				spots.append(at)
+			# The native field as a game drives it: one reach call, then only those takers swept.
+			for taker: int in (f.reachers(spots, t) if mode == 2 else PackedInt32Array([0, 1, 2, 3])):
+				for got in f.sweep(taker, spots[taker], t):
 					trace.append("%d:%d:%s" % [t, taker, got.item_id])
 		logs.append(trace)
 
