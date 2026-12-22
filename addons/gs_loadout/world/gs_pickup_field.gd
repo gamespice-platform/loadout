@@ -268,6 +268,20 @@ func reachers(positions: PackedVector3Array, current_tick: int) -> PackedInt32Ar
 	return all
 
 
+## Whether [method takers_in] can answer: the authority's field, [member sweep_native] on, and a GameSpice Sim that has it.
+func names_takers() -> bool:
+	return is_authority and sweep_native and _reach_twin() != null and _reach_native.has_method(&"roster_takers")  # perf-lint: allow dynamic_call one per tick, older gs-sim lacks it
+
+
+## The ids of the living players of [param state] (a GSSimPlayerState) that [method sweep] could give anything, in its
+## roster's order: read off their native rows, so the caller packs no positions. Some may turn out to be out of reach.
+## Ask only when [method names_takers]; add no pickup between this and those sweeps.
+func takers_in(state: Object, current_tick: int) -> PackedInt64Array:
+	_table_for(current_tick)
+	_push_table()
+	return _reach_native.call(&"roster_takers", state)  # perf-lint: allow dynamic_call optional gs-sim class, no static type without the library
+
+
 ## The reach table for [param current_tick]: read again each tick, or with [member static_pickups] only once
 ## [method refresh] or a prune has dropped it.
 func _table_for(current_tick: int) -> void:

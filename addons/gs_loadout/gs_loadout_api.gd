@@ -24,5 +24,6 @@ extends RefCounted
 # 7: GSLoadoutSiteSource.purchase() always refuses (CODE_UNSUPPORTED) and PURCHASE_PATH is gone: the site has no
 #    purchase route for a server, the player's own client buys.
 # 8: GSPickupField.tick_native (respawns due come from GSSimDeadlines when present; same respawns, same order).
-const LEVEL := 8
+# 9: GSPickupField.names_takers() and takers_in() (the players that may take something, off GSSimPlayerState's rows).
+const LEVEL := 9
 const OLDEST := 1
