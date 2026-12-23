@@ -115,7 +115,16 @@ func _test_site_keys_grace(src: GSLoadoutSiteSource, site: KeySite, new_key: Str
 	_check(res.ok and site.reads("store/keys") == reads + 1, "a stale list that cannot be re-read is still used inside the grace", str(res))
 	_clock[0] += src.keys.grace_sec
 	res = await src.refresh("p1")
-	_check(not res.ok and res.code() == GSError.CODE_NETWORK and src.ids_of("p1").is_empty(), "past the grace every token is refused", str(res))
+	_check(not res.ok and res.code() == GSError.CODE_NETWORK, "past the grace every token is refused", str(res))
+	_check(src.ids_of("p1") == ["skin.new"], "an unreadable key list keeps the items verified before it", str(src.ids_of("p1")))
+	site.body = _keyed_body("p1", GSHash.base64url_encode(GSHash.random_bytes(32)), ["skin.gold"])
+	src.keys.grace_sec = 0.0
+	res = await src.refresh("p1")
+	_check(not res.ok and res.code() == GSError.CODE_NETWORK and src.ids_of("p1") == ["skin.new"],
+		"an unknown kid while the list cannot be read grants nothing new and takes nothing away", str(res))
+	src.keys.grace_sec = 86400.0
+	site.body = _keyed_body("p1", new_key, ["skin.new"])
+	res = await src.refresh("p1")
 	_check(res.error.message.contains("site_keys_grace_sec") and res.error.message.contains("connection refused"), "the refusal names the setting and the cause", res.error.message)
 	src.keys.grace_sec = 0.0
 	_check((await src.refresh("p1")).ok, "site_keys_grace_sec 0 keeps the last good list for ever")
@@ -124,7 +133,7 @@ func _test_site_keys_grace(src: GSLoadoutSiteSource, site: KeySite, new_key: Str
 	_follow(fresh)
 	site.keys_result = GSResult.fail(GSError.CODE_NETWORK, "connection refused")
 	res = await fresh.refresh("p1")
-	_check(not res.ok and res.error.message.contains("never been read"), "a server that never read the list grants nothing and says why", str(res))
+	_check(not res.ok and fresh.ids_of("p1").is_empty() and res.error.message.contains("never been read"), "a server that never read the list grants nothing and says why", str(res))
 	site.keys_result = null
 	_clock[0] += fresh.keys.refetch_min_sec + 1.0
 	_check((await fresh.refresh("p1")).ok, "once the site answers, the same server verifies")

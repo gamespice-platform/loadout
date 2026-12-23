@@ -190,7 +190,8 @@ static func cloud_verify(bytes: PackedByteArray, signature: PackedByteArray, key
 
 
 ## Reads the player's entitlements, points and loadout now. The value is the id array. A token that
-## does not verify clears what was cached for the player, logs an error and emits [signal rejected].
+## does not verify clears what was cached for the player, logs an error and emits [signal rejected]; one
+## that cannot be checked because the key list is unreadable leaves the last verified answer until its `exp`.
 ## With no [member public_key] set, the first read takes the site_* keys from a layered [GSLoadoutConfig].
 func refresh(player_key: String) -> GSResult:
 	if client == null or not client.has_method("get_integration"):
@@ -293,10 +294,19 @@ func _query(player_key: String) -> Dictionary:
 	return q
 
 
+## Clears what was cached for the player. A token nobody could check (the key list was unreadable) is
+## neither good nor bad: the answer verified before it counts until its own `exp`, and the ttl asks again.
 func _reject(player_key: String, why: GSResult) -> GSResult:
-	_cache[player_key] = {"ids": [], "points": {}, "loadout": [], "at": Time.get_ticks_msec() / 1000.0, "exp": 0.0}
-	GSLog.error(CHANNEL, "site token rejected; granting nothing", {"player": player_key, "error": str(why.error)})
-	rejected.emit(player_key, why.error.message)
+	var held := why.code() == GSError.CODE_NETWORK and not _live(player_key).is_empty()
+	if held:
+		_cache[player_key]["at"] = Time.get_ticks_msec() / 1000.0
+		_cache[player_key]["stale"] = false
+	else:
+		_cache[player_key] = {"ids": [], "points": {}, "loadout": [], "at": Time.get_ticks_msec() / 1000.0, "exp": 0.0}
+	GSLog.error(CHANNEL, "site token not checked; keeping the last verified answer" if held else "site token rejected; granting nothing",
+		{"player": player_key, "error": str(why.error)})
+	if not held:
+		rejected.emit(player_key, why.error.message)
 	return why
 
 

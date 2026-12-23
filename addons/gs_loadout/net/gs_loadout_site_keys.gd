@@ -121,7 +121,9 @@ func keys_for(kid: String) -> GSResult:
 	if kid == "":
 		return GSResult.success(Array(_order).map(func(k: String) -> String: return _keys[k]))
 	if not _keys.has(kid):
-		return GSResult.fail(GSError.CODE_INTEGRITY, "The token's kid %s is not in the site's key list (%s: %s); it was not signed by the site.%s" % [
+		# After a failed read nobody can say who signed it: the site may have rotated since.
+		return GSResult.fail(GSError.CODE_NETWORK if _last_error != "" else GSError.CODE_INTEGRITY,
+			"The token's kid %s is not in the site's key list (%s: %s); it was not signed by a key read from the site.%s" % [
 			kid, where(), ", ".join(_order), _wait_note(now)])
 	return GSResult.success([_keys[kid]])
 
