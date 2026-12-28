@@ -46,11 +46,8 @@ var _waits: Object = null
 ## [member GSPickup.freed] at the last prune.
 var _freed_seen: int = -1
 
-const _REACH_CLASS := &"GSSimPickupReach"
-## gs-sim's reach table of every pickup, in [member _pickups]' order.
-var _reach: Object = null
-## Whether the missing library was already reported.
-var _asked: bool = false
+## gs-sim's reach table of every pickup, in [member _pickups]' order; null without it, and then nothing is picked up.
+var _reach: Object = GSNativeHooks.make(&"GSSimPickupReach", "nothing can be picked up")
 
 var _pickups: Array[GSPickup] = []
 
@@ -197,7 +194,7 @@ func reachers(positions: PackedVector3Array, current_tick: int) -> PackedInt32Ar
 
 ## Whether [method takers_in] can answer: the authority's field with gs-sim loaded.
 func names_takers() -> bool:
-	return is_authority and _reach_ready()
+	return is_authority and _reach != null
 
 
 ## The ids of the living players of [param state] (a GSSimPlayerState) that [method sweep] could give anything, in its
@@ -211,24 +208,15 @@ func takers_in(state: Object, current_tick: int) -> PackedInt64Array:
 
 ## Fills the reach table for [param current_tick]: read again each tick, or with [member static_pickups] only once
 ## [method refresh] or a prune has dropped it. False without gs-sim.
+# native-twin: GSSimPickupReach.gather
 func _table_for(current_tick: int) -> bool:
-	if not _reach_ready():
+	if _reach == null:
 		return false
 	if _table_tick < 0 or (not static_pickups and _table_tick != current_tick):
 		_prune()
-		_reach.call(&"gather", _pickups)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+		_reach.gather(_pickups)
 		_table_tick = current_tick
 	return true
-
-
-func _reach_ready() -> bool:
-	if _reach == null and not _asked:
-		_asked = true
-		if ClassDB.class_exists(_REACH_CLASS):
-			_reach = ClassDB.instantiate(_REACH_CLASS)
-		else:
-			push_error("GSPickupField needs GameSpice Sim (GSSimPickupReach): nothing can be picked up")
-	return _reach != null
 
 
 func _tags_allow(taker: int, pickup: GSPickup) -> bool:
