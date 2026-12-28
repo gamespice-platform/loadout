@@ -73,7 +73,7 @@ func _test_pickups() -> void:
 
 	_check_pickups_client(field, health, ammo)
 	_check_freed_pickup(field)
-	_check_sweep_grid_parity()
+	_check_sweep_reach()
 
 	field.queue_free()
 	remove_child(field)
@@ -133,14 +133,11 @@ func _check_freed_pickup(field: GSPickupField) -> void:
 
 
 
-## The grid sweep (sweep_grid, the default) against the full walk: same takes, same order, every probe.
-func _check_sweep_grid_parity() -> void:
+## gs-sim's reach, asked per taker, once for all takers, and over a kept table: each against a plain walk of the pickups.
+func _check_sweep_reach() -> void:
 	var fields: Array[GSPickupField] = []
-	# Three fields: the script grid, the full walk, and the native reach (the same as the grid without the library).
 	for mode: int in [0, 1, 2]:
 		var f := GSPickupField.new()
-		f.sweep_grid = mode != 1
-		f.sweep_native = mode == 2
 		f.static_pickups = mode == 2
 		add_child(f)
 		var rng := RandomNumberGenerator.new()
@@ -150,7 +147,7 @@ func _check_sweep_grid_parity() -> void:
 			p.item_id = StringName("p%d" % i)
 			p.respawn_sec = 0.5
 			p.allow_wasteful_pickup = true
-			# Mixed reaches (the cell is the widest), negative coordinates, clusters on one spot.
+			# Mixed reaches, negative coordinates, clusters on one spot.
 			p.radius = [0.1, 1.2, 3.0, 9.5][i % 4]
 			p.height = [0.5, 2.0][i % 2]
 			p.position = Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-40.0, 40.0))
@@ -164,6 +161,7 @@ func _check_sweep_grid_parity() -> void:
 	for mode in range(fields.size()):
 		var f := fields[mode]
 		var trace := PackedStringArray()
+		var walked := PackedStringArray()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 77
 		for t in range(1, 400):
@@ -175,22 +173,25 @@ func _check_sweep_grid_parity() -> void:
 				if taker == 0:
 					at = Vector3(5.0 + rng.randf_range(-10.0, 10.0), 0.0, -5.0)
 				spots.append(at)
-			# The native field as a game drives it: one reach call, then only those takers swept.
-			for taker: int in (f.reachers(spots, t) if mode == 2 else PackedInt32Array([0, 1, 2, 3])):
+			for taker: int in (f.reachers(spots, t) if mode > 0 else PackedInt32Array([0, 1, 2, 3])):
+				for pickup in f.pickups():
+					if pickup.available and pickup.in_range(spots[taker]):
+						walked.append("%d:%d:%s" % [t, taker, pickup.item_id])
 				for got in f.sweep(taker, spots[taker], t):
 					trace.append("%d:%d:%s" % [t, taker, got.item_id])
+		_check(trace == walked, "the sweep takes exactly what a full walk finds, in the same order", "mode %d" % mode)
 		logs.append(trace)
 
-	_check(logs[0].size() > 200, "the parity run takes plenty", str(logs[0].size()))
-	_check(logs[0] == logs[1], "the grid sweep takes exactly what the full walk takes, in the same order")
-	_check(logs[0] == logs[2], "the native reach takes exactly what the script grid takes, in the same order", "native=%s" % ClassDB.class_exists(&"GSSimPickupReach"))
+	_check(logs[0].size() > 200, "the reach run takes plenty", str(logs[0].size()))
+	_check(logs[0] == logs[1], "asking for all takers at once misses nobody")
+	_check(logs[0] == logs[2], "a kept table takes the same")
 
-	# Moving a pickup is seen by the grid on the next tick, and a refresh within a tick rebuilds it.
+	# Moving a pickup is seen on the next tick, and a refresh within a tick rebuilds it.
 	var f0 := fields[0]
 	f0.reset(1000)
 	var mover := f0.pickups()[1]
 	mover.position = Vector3(300.0, 0.0, 300.0)
-	_check(f0.sweep(9, Vector3(300.0, 0.0, 300.0), 1001).size() == 1, "the grid follows a pickup that moved, a tick later")
+	_check(f0.sweep(9, Vector3(300.0, 0.0, 300.0), 1001).size() == 1, "the reach follows a pickup that moved, a tick later")
 	f0.reset(1100)
 	var late := GSPickup.new()
 	late.item_id = &"late"

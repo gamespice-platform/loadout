@@ -85,7 +85,7 @@ Reach is a distance test, not an `Area3D` overlap, and it is a horizontal distan
 
 `GSPickupField` ticks all of them, from one caller, with one tick number, in one order. Sixty pickups each running their own `_physics_process` is sixty independent timelines a replay cannot reproduce.
 
-The authority sweeps once per player per tick, so the sweep reads each pickup's position, radius and height once per tick into a table. With `sweep_grid` on (the default) it also buckets the table into horizontal cells that are at least as wide as the widest radius. A taker then tests only the pickups in its 3x3 block of cells, in ascending declaration order, which gives the same takes in the same order as walking every pickup. Turning `sweep_grid` off gives the full walk, which is the reference path that the parity check in `examples/` compares against.
+The authority sweeps once per player per tick, so the reach test is GameSpice Sim's: `GSSimPickupReach` reads each pickup's position, radius and height once per tick (once per `refresh()` with `static_pickups`) and names, per taker or for all takers at once (`reachers`, `takers_in`), the pickups in reach in declaration order. Only those run the script rules (availability, tags, `wants_fn`, taking). Respawns come due from `GSSimDeadlines`. There is no script version: without gs-sim nothing is picked up and one error says so. `examples/` checks the answer against a plain walk.
 
 ## `GSLoadoutKey` is a copy, deliberately
 

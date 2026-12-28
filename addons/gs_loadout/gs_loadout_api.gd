@@ -25,5 +25,6 @@ extends RefCounted
 #    purchase route for a server, the player's own client buys.
 # 8: GSPickupField.tick_native (respawns due come from GSSimDeadlines when present; same respawns, same order).
 # 9: GSPickupField.names_takers() and takers_in() (the players that may take something, off GSSimPlayerState's rows).
-const LEVEL := 9
+# 10: GSPickupField needs GameSpice Sim: sweep_grid, sweep_native and tick_native are gone, the reach table is read there.
+const LEVEL := 10
 const OLDEST := 1
