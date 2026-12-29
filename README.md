@@ -4,6 +4,14 @@ What a player takes into a match, as a small document a dedicated server can val
 
 gs-loadout is a [GameSpice](https://gamespice.net) addon. It is MIT licensed, built with Claude Code, and has a headless suite in `examples/loadout_demo.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and some of them keep their players' kits in it.
 
+## In game
+
+The choices on these screens are GameSpice Loadout documents. The screen itself is drawn by [GameSpice Menu](https://github.com/gamespice-platform/menu).
+
+| ![five-slot loadout with a points budget](https://raw.githubusercontent.com/zees-games/game-fatal-contact/main/docs/screenshots/loadout_menu.jpg) | ![the hunter's three slots](https://raw.githubusercontent.com/zees-games/game-prop-hunt/main/docs/screenshots/loadout.png) |
+| --- | --- |
+| Fatal Contact: five-slot loadout with a points budget | Prop Hunt: the hunter's three slots |
+
 ## Install / Getting started
 
 Copy `addons/gs_loadout/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable both in **Project > Project Settings > Plugins**. gs-core and gs-save are the dependencies.
