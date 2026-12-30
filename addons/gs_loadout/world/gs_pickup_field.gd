@@ -120,25 +120,9 @@ func available_count() -> int:
 	return count
 
 
-## Advances every respawn timer.
+## Advances every respawn timer: how many came back.
 func tick(current_tick: int) -> int:
-	_prune()
-	var respawned := 0
-
-	if _waits == null:
-		return 0
-	var due: PackedInt64Array = _waits.call(&"due", current_tick)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
-	if due.is_empty():
-		return 0
-	# Declaration order. Picked first: a handler of `respawned` may refresh the field.
-	due.sort()
-	var back: Array[GSPickup] = []  # perf-lint: allow alloc only on a tick something comes back
-	for i in due:
-		back.append(_pickups[i])
-	for pickup in back:
-		if is_instance_valid(pickup) and pickup.tick(current_tick):
-			respawned += 1
-	return respawned
+	return _reach.respawn(self, current_tick) if _reach != null else 0
 
 
 ## Offers every available pickup within reach of [param position] to [param taker].
@@ -148,38 +132,8 @@ func tick(current_tick: int) -> int:
 ## something that runs once per player per tick.
 func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 	var out: Array[GSPickup] = []
-	if not _table_for(current_tick):
-		return out
-	for i: int in _reach.call(&"within", position):  # perf-lint: allow dynamic_call (gs-sim is asked by name; only for a taker in reach)
-		# A handler of `collected` may have refreshed the field.
-		if i >= _pickups.size():
-			break
-		var pickup := _pickups[i]
-		if not is_instance_valid(pickup) or not pickup.available:
-			continue
-
-		if not _tags_allow(taker, pickup):
-			continue
-
-		if not is_authority:
-			# The client still reports what it is standing on, so a HUD can prompt.
-			out.append(pickup)
-			continue
-
-		var wanted := true
-
-		if wants_fn.is_valid():
-			wanted = bool(wants_fn.call(taker, pickup))
-
-		var res := pickup.take(taker, current_tick, wanted)
-
-		if not res.ok:
-			continue
-
-		_collected += 1
-		out.append(pickup)
-		collected.emit(pickup, taker, current_tick)
-
+	if _reach != null:
+		_reach.sweep_field(self, taker, position, current_tick, out)
 	return out
 
 
@@ -187,9 +141,7 @@ func sweep(taker: int, position: Vector3, current_tick: int) -> Array[GSPickup]:
 ## answers for all of them, and the caller sweeps only those. A pickup removed by an earlier taker's sweep only makes
 ## this a superset; add none between this and those sweeps.
 func reachers(positions: PackedVector3Array, current_tick: int) -> PackedInt32Array:
-	if not _table_for(current_tick):
-		return PackedInt32Array()
-	return _reach.call(&"reachers", positions)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	return _reach.reachers_of(self, positions, current_tick) if _reach != null else PackedInt32Array()
 
 
 ## Whether [method takers_in] can answer: the authority's field with gs-sim loaded.
@@ -201,41 +153,7 @@ func names_takers() -> bool:
 ## roster's order: read off their native rows, so the caller packs no positions. Some may turn out to be out of reach.
 ## Ask only when [method names_takers]; add no pickup between this and those sweeps.
 func takers_in(state: Object, current_tick: int) -> PackedInt64Array:
-	if not _table_for(current_tick):
-		return PackedInt64Array()
-	return _reach.call(&"roster_takers", state)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
-
-
-## Fills the reach table for [param current_tick]: read again each tick, or with [member static_pickups] only once
-## [method refresh] or a prune has dropped it. False without gs-sim.
-# native-twin: GSSimPickupReach.gather
-func _table_for(current_tick: int) -> bool:
-	if _reach == null:
-		return false
-	if _table_tick < 0 or (not static_pickups and _table_tick != current_tick):
-		_prune()
-		_reach.gather(_pickups)
-		_table_tick = current_tick
-	return true
-
-
-func _tags_allow(taker: int, pickup: GSPickup) -> bool:
-	if pickup.require_tags.is_empty():
-		return true
-
-	if not tags_fn.is_valid():
-		return true
-
-	var value: Variant = tags_fn.call(taker)
-
-	if typeof(value) != TYPE_ARRAY:
-		return true
-
-	for tag in pickup.require_tags:
-		if (value as Array).has(tag):
-			return true
-
-	return false
+	return _reach.takers_of(self, state, current_tick) if _reach != null else PackedInt64Array()
 
 
 ## Puts everything back. What a round reset does.

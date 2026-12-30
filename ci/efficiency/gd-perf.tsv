@@ -208,9 +208,6 @@ addons/gs_loadout/net/gs_loadout_site_source.gd::loadout_of::untyped_array	1
 addons/gs_loadout/net/gs_loadout_site_source.gd::points_of::alloc	1
 addons/gs_loadout/net/gs_loadout_site_source.gd::points_of::dynamic_call	1
 addons/gs_loadout/net/gs_loadout_site_source.gd::points_of::untyped_array	1
-addons/gs_loadout/net/gs_loadout_site_source.gd::purchase::alloc	1
-addons/gs_loadout/net/gs_loadout_site_source.gd::purchase::dynamic_call	2
-addons/gs_loadout/net/gs_loadout_site_source.gd::purchase::string_build	2
 addons/gs_loadout/net/gs_loadout_site_source.gd::refresh::alloc	1
 addons/gs_loadout/net/gs_loadout_site_source.gd::refresh::dynamic_call	2
 addons/gs_loadout/net/gs_loadout_site_source.gd::refresh::string_build	1
@@ -241,9 +238,6 @@ addons/gs_loadout/store/gs_loadout_store_profile.gd::_store::dynamic_call	1
 addons/gs_loadout/store/gs_loadout_store_tiered.gd::_pick::dynamic_call	1
 addons/gs_loadout/store/gs_loadout_store_tiered.gd::describe::untyped_array	1
 addons/gs_loadout/world/gs_pickup.gd::describe::untyped_array	1
-addons/gs_loadout/world/gs_pickup_field.gd::_tags_allow::dynamic_call	1
 addons/gs_loadout/world/gs_pickup_field.gd::describe::untyped_array	1
 addons/gs_loadout/world/gs_pickup_field.gd::refresh::alloc	1
 addons/gs_loadout/world/gs_pickup_field.gd::sweep::alloc	1
-addons/gs_loadout/world/gs_pickup_field.gd::sweep::dynamic_call	1
-addons/gs_loadout/world/gs_pickup_field.gd::sweep::emit_in_loop	1

@@ -26,5 +26,6 @@ extends RefCounted
 # 8: GSPickupField.tick_native (respawns due come from GSSimDeadlines when present; same respawns, same order).
 # 9: GSPickupField.names_takers() and takers_in() (the players that may take something, off GSSimPlayerState's rows).
 # 10: GSPickupField needs GameSpice Sim: sweep_grid, sweep_native and tick_native are gone, the reach table is read there.
-const LEVEL := 10
+# 11: GSPickupField's respawns and sweeps run in GameSpice Sim (API 382), which it needs from here on.
+const LEVEL := 11
 const OLDEST := 1
