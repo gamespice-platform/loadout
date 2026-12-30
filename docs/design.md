@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # GameSpice Loadout design
 
 Why the addon is shaped the way it is, and why the obvious alternative is wrong at each point. The rules this produces are one line each in [CLAUDE.md](../CLAUDE.md).
