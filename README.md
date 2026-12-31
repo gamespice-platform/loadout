@@ -2,6 +2,8 @@
 
 What a player takes into a match, as a small document a dedicated server can validate against a schema and the player's entitlements without loading any game content. Also items, slots, optional budgets, stores and deterministic world pickups.
 
+Requires Godot 4.7+.
+
 gs-loadout is a [GameSpice](https://gamespice.net) addon. It is MIT licensed, built with Claude Code, and has a headless suite in `examples/loadout_demo.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and some of them keep their players' kits in it.
 
 ## In game
