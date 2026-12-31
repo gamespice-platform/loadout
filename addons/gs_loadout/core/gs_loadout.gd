@@ -99,6 +99,10 @@ func size() -> int:
 	return entries.size()
 
 
+func is_empty() -> bool:
+	return entries.is_empty()
+
+
 func duplicate_loadout() -> GSLoadout:
 	var copy := GSLoadout.new()
 	copy.schema_id = schema_id
