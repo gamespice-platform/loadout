@@ -99,10 +99,6 @@ func size() -> int:
 	return entries.size()
 
 
-func is_empty() -> bool:
-	return entries.is_empty()
-
-
 func duplicate_loadout() -> GSLoadout:
 	var copy := GSLoadout.new()
 	copy.schema_id = schema_id
@@ -248,73 +244,6 @@ static func from_json(text: String) -> GSResult:
 
 func to_json() -> String:
 	return JSON.stringify(to_dictionary())
-
-
-# --- Wire ------------------------------------------------------------------
-
-## Writes to a [code]GSNetWriter[/code].
-##
-## [param writer] is [Variant] so this file never mentions a GameSpice Net class name — a
-## script that does fails to parse in a project without GameSpice Net installed, and takes
-## every script that references it down with it.
-##
-## Slot and item ids go on the wire as strings rather than as indices into the schema.
-## Indices are smaller and they are also a version coupling: a schema that gains a slot
-## renumbers every one after it, and two peers on different builds then decode each
-## other's loadouts into the wrong slots without anything failing. A loadout is sent
-## once per player per life; the bytes are not worth that.
-func write(writer: Variant) -> void:
-	var slots := filled_slots()
-	var count := mini(slots.size(), MAX_SLOTS)
-
-	writer.write_string(String(schema_id), MAX_ID_BYTES)
-	writer.write_uint(clampi(catalogue_version, 0, 65535), 16)
-	writer.write_uint(count, 6)
-
-	for index in range(count):
-		var slot: StringName = slots[index]
-		writer.write_string(String(slot), MAX_ID_BYTES)
-		writer.write_string(String(entries[slot]), MAX_ID_BYTES)
-		writer.write_uint(clampi(count_in(slot, 0), 0, 1023), 10)
-
-
-## Reads from a [code]GSNetReader[/code]. Returns a failure on a malformed stream.
-static func read(reader: Variant) -> GSResult:
-	var loadout := GSLoadout.new()
-
-	loadout.schema_id = StringName(reader.read_string(MAX_ID_BYTES))
-	loadout.catalogue_version = reader.read_uint(16)
-
-	var count: int = reader.read_uint(6)
-
-	if not reader.ok():
-		return GSResult.fail(GSError.CODE_PARSE, "Truncated loadout header.")
-
-	if count > MAX_SLOTS:
-		return GSResult.fail(
-			GSError.CODE_INVALID, "A loadout claiming %d entries." % count
-		)
-
-	for _index in range(count):
-		# Typed, not inferred: `reader` is Variant so this file never names a GameSpice Net
-		# class, and `var x := f()` where f returns Variant is a parse error under
-		# these projects' warning settings.
-		var slot: String = reader.read_string(MAX_ID_BYTES)
-		var item: String = reader.read_string(MAX_ID_BYTES)
-		var amount: int = reader.read_uint(10)
-
-		if not reader.ok():
-			return GSResult.fail(GSError.CODE_PARSE, "Truncated loadout entry.")
-
-		if slot == "" or item == "":
-			continue
-
-		loadout.entries[StringName(slot)] = StringName(item)
-
-		if amount > 0:
-			loadout.counts[StringName(slot)] = amount
-
-	return GSResult.success(loadout)
 
 
 ## A stable fingerprint of the contents.

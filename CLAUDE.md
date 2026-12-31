@@ -16,7 +16,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 
 | Path | What |
 | --- | --- |
-| `core/gs_loadout.gd` | `GSLoadout`: slot id to item id, dictionary and wire (`write`/`read`) forms |
+| `core/gs_loadout.gd` | `GSLoadout`: slot id to item id, dictionary and JSON forms (the bit-packed wire codec is native, in gs-sim) |
 | `core/gs_loadout_schema.gd`, `gs_loadout_slot.gd` | `GSLoadoutSchema` (slots, `default_loadout`, `choices_for`), `GSLoadoutSlot` (`arsenal_slot`) |
 | `core/gs_item.gd`, `gs_item_catalogue.gd` | `GSItem` (`free`, `entitlement_id`, `retired`), `GSItemCatalogue` (optional client-side `resolver`) |
 | `core/gs_loadout_validator.gd` | `GSLoadoutValidator.validate` (refuses) and `conform` (never fails) |
@@ -57,7 +57,7 @@ The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything))
 - A server owner's rules (`GSLoadoutRules`, `mp_loadout_menu` / `_allow` / `_fixed`) are applied on the way out (`active_for` hands back a conformed copy), never written into a stored loadout; a cvar value `check()` refuses keeps the old rules. [design](docs/design.md#a-server-owners-rules)
 - Fixed slots are the owner's: never entitlement-checked, never trimmed by a budget, and overwritten (not judged) in a publish. [design](docs/design.md#a-server-owners-rules)
 - The menu's wire is `GSLoadoutCommand`: `/loadout` answered by a `loadout_menu` notice, `/loadout slot=item ...` through `publish`; names no GameSpice Server class. [design](docs/design.md#the-menus-server-half)
-- Name no class outside gs-core; `write`/`read` take `Variant` and type their locals explicitly. Ids go on the wire as strings, never schema indices. [design](docs/design.md#coupling-nothing-is-imported)
+- Name no class outside gs-core. Ids go on the wire as strings, never schema indices. [design](docs/design.md#coupling-nothing-is-imported)
 
 ## Open
 

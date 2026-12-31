@@ -27,7 +27,6 @@ func _run() -> void:
 	_test_validation()
 	_test_conform()
 	_test_budgets()
-	_test_wire()
 	await _test_store_contract(GSLoadoutStoreMemory.new(), "memory")
 	await _test_store_contract(GSLoadoutStoreLocal.at(LOADOUT_DIR), "local")
 	await _test_manager()

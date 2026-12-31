@@ -97,7 +97,7 @@ It duplicates GameSpice User Avatar's `GSAvatarKey.is_usable`. Do not deduplicat
 
 GameSpice Loadout names no class outside GameSpice Core in code. Not GameSpice Combat, not GameSpice Net, not GameSpice Weapon, not GameSpice Server.
 
-- `GSLoadout.write` / `read` take `Variant` (a `GSNetWriter` / `GSNetReader` in practice), so this project parses without GameSpice Net installed. Inside `read`, the locals are typed rather than inferred: `var x := reader.read_string(...)` is a parse error under these projects' warning settings because a `Variant` return cannot be inferred.
+- The bit-packed wire form of a `GSLoadout` is written and read in gs-sim (`gs_net/hungry/dress.rs`); this addon holds no GDScript codec for it.
 - Ids go on the wire as strings, not indices into the schema. Indices are smaller and they are a version coupling: a schema that gains a slot renumbers every one after it, and two peers on different builds then decode each other's loadouts into the wrong slots without anything failing. A loadout is sent once per player per life, so the size does not matter.
 - `GSLoadoutSlot.arsenal_slot` is a plain integer a game matches against a weapon's own slot (`GSWeaponDef.slot`). GameSpice Loadout never names GameSpice Weapon.
 - `GSLoadoutManager.resolve` returns `{slot, arsenal_slot, item, count}` dictionaries rather than doing anything with them. GameSpice Weapon's `GSWeaponLoadoutBridge` consumes exactly that shape, duck-typed, so neither addon depends on the other.

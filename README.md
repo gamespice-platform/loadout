@@ -66,7 +66,7 @@ A loadout maps slot ids to item ids and nothing else: no scenes, meshes or weapo
 | `GSItemCatalogue` | Every item by id, plus an optional client-side resolver that turns one into an asset. |
 | `GSLoadoutSlot` | A position and what fits in it (kinds, required tags, forbidden tags). |
 | `GSLoadoutSchema` | The slots and catalogue for a game mode. Point and weight budgets are off unless the game or `mp_loadout_budget` sets one. |
-| `GSLoadout` | The document. JSON and wire serialisable, with an order-independent digest. |
+| `GSLoadout` | The document. JSON serialisable, with an order-independent digest. |
 | `GSLoadoutEntitlements` | What one player may take. Empty by default. |
 | `GSLoadoutValidator` | `validate` for input from a client, `conform` for loading from a store. |
 | `GSLoadoutStore` | Where loadouts live (memory and local JSON included). |
