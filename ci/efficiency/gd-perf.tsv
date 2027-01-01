@@ -15,8 +15,6 @@ addons/gs_loadout/core/gs_loadout.gd::digest::string_build	1
 addons/gs_loadout/core/gs_loadout.gd::duplicate_loadout::alloc	2
 addons/gs_loadout/core/gs_loadout.gd::filled_slots::alloc	1
 addons/gs_loadout/core/gs_loadout.gd::from_dictionary::untyped_array	3
-addons/gs_loadout/core/gs_loadout.gd::read::alloc	3
-addons/gs_loadout/core/gs_loadout.gd::read::string_build	1
 addons/gs_loadout/core/gs_loadout.gd::to_dictionary::untyped_array	1
 addons/gs_loadout/core/gs_loadout_entitlements.gd::<members>::untyped_array	1
 addons/gs_loadout/core/gs_loadout_entitlements.gd::describe::untyped_array	1
