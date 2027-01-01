@@ -413,6 +413,7 @@ func selected_index(user_key: String) -> int:
 ## wrong here: a client that can make the server repair its way to a legal loadout can
 ## put anything in any slot and have the server pick the nearest legal thing for it,
 ## which is a different feature from the one being offered.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 func publish(
 	user_key: String,
 	loadout: GSLoadout,

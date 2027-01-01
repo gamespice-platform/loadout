@@ -41,6 +41,7 @@ var _by_id: Dictionary = {}
 var _indexed: bool = false
 
 
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func of(
 	p_id: StringName,
 	p_slots: Array[GSLoadoutSlot],
@@ -129,6 +130,7 @@ func required_slots() -> Array[GSLoadoutSlot]:
 ##
 ## [param rules] are a server owner's ([GSLoadoutRules]): null is no restriction. Untyped so the
 ## parameter can be left out by a caller written before the rules existed.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 func choices_for(
 	slot_id: StringName,
 	entitlements: GSLoadoutEntitlements,

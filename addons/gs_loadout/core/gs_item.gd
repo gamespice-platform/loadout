@@ -85,6 +85,7 @@ const KIND_PERK := &"perk"
 @export_range(0, 999, 1) var max_count: int = 0
 
 
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func make(
 	p_id: StringName,
 	p_kind: StringName = KIND_WEAPON,

@@ -167,6 +167,7 @@ static func validate(
 ## With [param rules], the server's fixed slots are written first (a fixed item is what the
 ## owner said, so it is never the thing a budget trims), and anything the rules do not permit is
 ## removed and refilled like a retired item.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func conform(
 	loadout: GSLoadout,
 	schema: GSLoadoutSchema,
@@ -253,6 +254,7 @@ static func conform(
 
 ## Writes the server's fixed slots. Not entitlement-checked: the owner handing everybody a weapon
 ## is the owner's call, and a fixed item a player has not unlocked is the point of a fixed item.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func apply_fixed(
 	loadout: GSLoadout, schema: GSLoadoutSchema, rules: GSLoadoutRules
 ) -> Array[Change]:
@@ -285,6 +287,7 @@ static func apply_fixed(
 
 ## The best item that could fill a required slot: its default first, then anything
 ## legal.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func _fillable(
 	slot: GSLoadoutSlot,
 	schema: GSLoadoutSchema,
@@ -320,6 +323,7 @@ static func _fillable(
 ## Most expensive first, and optional slots only: dropping a required slot would put
 ## the loadout straight back into the branch above, and dropping cheap things first
 ## can take several removals to achieve what one takes.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func _trim_budgets(
 	loadout: GSLoadout,
 	schema: GSLoadoutSchema,

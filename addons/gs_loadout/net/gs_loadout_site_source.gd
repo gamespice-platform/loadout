@@ -123,6 +123,7 @@ static func _unlock_ids(extra: Variant) -> Array:
 
 ## Checks a token (`<payload b64url>.<signature b64url>`, signed over the payload text) and returns
 ## its payload. [param now_unix] is the wall clock in seconds.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func verify_token(
 	token: String, pinned_key: String, p_audience: String, player_key: String,
 	now_unix: float, p_verifier: Callable = Callable()
@@ -133,6 +134,7 @@ static func verify_token(
 
 
 ## [method verify_token] against any of [param keys]: the first that verifies the signature counts.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func verify_token_any(
 	token: String, keys: Array, p_audience: String, player_key: String,
 	now_unix: float, p_verifier: Callable = Callable()
