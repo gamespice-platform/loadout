@@ -109,6 +109,7 @@ func watch_wait(waits: Object, key: int) -> void:
 		_push_wait()
 
 
+# hot-script: rules runs when a pickup is taken or comes back. Per-tick work here: WRITE IT IN RUST.
 func _push_wait() -> void:
 	if respawn_tick >= 0:
 		_waits.call(&"set_due", _wait_key, respawn_tick)  # perf-lint: allow dynamic_call optional gs-sim class, only when a respawn is written
@@ -126,6 +127,7 @@ func set_tick_rate(rate: int) -> void:
 	_tick_rate = maxi(1, rate)
 
 
+# hot-script: rules runs when a pickup is taken or comes back. Per-tick work here: WRITE IT IN RUST.
 func respawn_ticks() -> int:
 	return maxi(1, int(round(respawn_sec * float(_tick_rate))))
 
@@ -148,7 +150,7 @@ func in_range(position: Vector3) -> bool:
 ## [param wanted] is whether the taker actually has room — a caller passes false for a
 ## health pack at full health. With [member allow_wasteful_pickup] off that is a
 ## refusal, which leaves the pack on the floor for someone who needs it.
-func take(taker: int, tick: int, wanted: bool = true) -> GSResult:
+func take(taker: int, tick: int, wanted: bool = true) -> GSResult:  # hot-script: rules runs when a pickup is taken or comes back. Per-tick work here: WRITE IT IN RUST.
 	if not available:
 		return GSResult.fail(GSError.CODE_STATE, "This pickup is not available.")
 
@@ -170,7 +172,7 @@ func take(taker: int, tick: int, wanted: bool = true) -> GSResult:
 ## Idempotent in a specific way: called twice on the same tick it respawns once,
 ## because the timer is a target tick rather than a countdown. A countdown decremented
 ## per call is how a replayed tick respawns something early.
-func tick(current_tick: int) -> bool:
+func tick(current_tick: int) -> bool:  # hot-script: hook asked only for a subclass that overrides it. Per-tick work here: WRITE IT IN RUST.
 	if available or respawn_tick < 0 or current_tick < respawn_tick:
 		return false
 
