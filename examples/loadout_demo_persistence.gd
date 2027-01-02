@@ -55,6 +55,13 @@ func _test_persistence() -> void:
 	var future: GSResult = await GSLoadoutStoreLocal.at(PERSIST_DIR).fetch(key)
 	_check(not future.ok and future.code() == GSError.CODE_VERSION and FileAccess.file_exists(path), "a newer version is refused and left in place")
 
+	var newer := _persist_manager(GSLoadoutStoreLocal.at(PERSIST_DIR))
+	var tries: Array[GSResult] = [await newer.publish_selected(key, a), await newer.save_as(key, a, "Mine"), await newer.publish(key, a)]
+	var refused := tries.all(func(r: GSResult) -> bool: return not r.ok and r.code() == GSError.CODE_VERSION)
+	_check(refused and FileAccess.get_file_as_string(path) == '{"version": 99, "loadouts": []}', "saving after a failed load is refused and the file is untouched")
+	newer.queue_free()
+	remove_child(newer)
+
 	await _test_store_caps(a)
 
 
