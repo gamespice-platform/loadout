@@ -552,6 +552,7 @@ func _typed(loadouts: Array) -> Array[GSLoadout]:
 
 ## Publishes over the loadout the player has selected (a new one only when they have none), so
 ## choosing items again edits the loadout in use rather than adding another.
+# hot-script: menu a player saving the loadout they chose.
 func publish_selected(user_key: String, loadout: GSLoadout) -> GSResult:
 	var loaded: GSResult = await load_for(user_key)
 	if not loaded.ok:
