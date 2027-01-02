@@ -447,6 +447,12 @@ func publish(
 		loadout_refused.emit(user_key, str(valid.error))
 		return valid
 
+	# Saving writes the whole list, so it needs the stored one: an empty cache after a failed
+	# load would put this loadout over everything the player had.
+	var loaded: GSResult = await load_for(user_key)
+	if not loaded.ok:
+		return loaded
+
 	var existing: Array = _cache.get(user_key, [])
 	var loadouts: Array[GSLoadout] = []
 
@@ -547,8 +553,11 @@ func _typed(loadouts: Array) -> Array[GSLoadout]:
 
 ## Publishes over the loadout the player has selected (a new one only when they have none), so
 ## choosing items again edits the loadout in use rather than adding another.
+# hot-script: menu a player saving the loadout they chose.
 func publish_selected(user_key: String, loadout: GSLoadout) -> GSResult:
-	var _loaded: GSResult = await load_for(user_key)
+	var loaded: GSResult = await load_for(user_key)
+	if not loaded.ok:
+		return loaded
 	var held: Array = _cache.get(user_key, [])
 	var at := selected_index(user_key) if not held.is_empty() else -1
 	return await publish(user_key, loadout, at)
@@ -561,7 +570,6 @@ func save_as(user_key: String, loadout: GSLoadout, display_name: String) -> GSRe
 		return _refuse(user_key, str(named.error.message))
 	var copy := loadout.duplicate_loadout()
 	copy.display_name = named.value
-	var _loaded: GSResult = await load_for(user_key)
 	return await publish(user_key, copy, -1)
 
 
